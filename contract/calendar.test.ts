@@ -58,12 +58,13 @@ describe('calendar presentation contract (EF-1474)', () => {
       ['2026-09-07', 'completed'], ['2026-09-08', 'missed'], ['2026-09-09', 'missed'], ['2026-09-10', 'ended'], ['2026-09-11', 'ended'], ['2026-09-12', 'planned'],
       ['2026-09-13', 'planned'], ['2026-09-14', 'planned']
     ])
-    expect(fixture.response.days.map(day => day.summary.status)).toEqual(['completed', 'planned', 'completed', 'skipped', 'abandoned', 'planned', 'planned', 'planned'])
+    expect(fixture.response.days.map(day => day.summary.status)).toEqual(['completed', 'planned', 'planned', 'skipped', 'abandoned', 'planned', 'planned', 'planned'])
     for (const day of fixture.response.days) expect(buckets.reduce((sum, key) => sum + day[key], 0), day.date).toBe(day.sessionCount)
     const mixed = fixture.response.days.find(day => day.date === '2026-09-09')!
     expect([mixed.completedSessionCount, mixed.missedSessionCount]).toEqual([1, 1])
     expect(fixture.response.agenda.date).toBe(fixture.date)
-    expect(fixture.response.agenda.items.map(item => [item.status, item.displayStatus])).toEqual([['completed', 'completed'], ['planned', 'missed']])
+    // The server orders each day (EF-3321): planned and missed before completed.
+    expect(fixture.response.agenda.items.map(item => [item.status, item.displayStatus])).toEqual([['planned', 'missed'], ['completed', 'completed']])
   })
 
   it('rejects the retired and incomplete shapes', () => {
@@ -112,9 +113,13 @@ describe('calendar day programs (EF-1587)', () => {
       else expect(summary.programs!.reduce((sum, program) => sum + program.sessionCount, 0), day.date).toBe(summary.programSessionCount)
     }
     expect(summaryOf('2026-09-13').programs!.map(program => program.programName)).toEqual(['Winter strength', 'Engine block'])
-    // A manual session leads: the scalar programId speaks only for the primary, so only programs carries the id.
-    expect(summaryOf('2026-09-14').programId).toBeUndefined()
-    expect(summaryOf('2026-09-14').programs).toEqual([{ programId: '6a0000000000000000000001', programName: 'Winter strength', sessionCount: 1 }])
+    // The scalar programId speaks only for the primary: on 2026-09-09 programs also credits the second program.
+    expect(summaryOf('2026-09-09').programId).toBe('6a0000000000000000000005')
+    expect(summaryOf('2026-09-09').programs!.map(program => program.programName)).toEqual(['Evening mobility', 'Winter strength'])
+    // A two-a-day leads with its saved first session (EF-3321) and credits its program once for both.
+    expect((summaryOf('2026-09-14') as Summary & { title: string }).title).toBe('Upper body A')
+    expect(summaryOf('2026-09-14').programId).toBe('6a0000000000000000000001')
+    expect(summaryOf('2026-09-14').programs).toEqual([{ programId: '6a0000000000000000000001', programName: 'Winter strength', sessionCount: 2 }])
   })
 
   it('admits the program list and refuses an empty or malformed one', () => {
@@ -179,15 +184,16 @@ describe('CalendarView rendering (EF-1474)', () => {
     const planned = { kind: 'planned', role: 'img', label: 'Planned' }
     expect(marksOn(html, '2026-09-12')).toEqual([planned])
     expect(marksOn(html, '2026-09-13')).toEqual([planned, planned])
-    expect(marksOn(html, '2026-09-14')).toEqual([planned, planned])
+    expect(marksOn(html, '2026-09-14')).toEqual([planned, planned, planned])
     expect(marksOn(html, '2026-09-15')).toEqual([])
     const rows = agendaRows(html)
-    expect(rows.map(row => [row.displayStatus, row.mark])).toEqual([['completed', 'completed'], ['missed', 'missed']])
-    expect(rows[0]!.text).toContain('Completed · 6:05')
-    expect(rows[0]!.buttons).toEqual([{ primary: false, label: 'View workout' }])
-    expect(rows[1]!.text).toContain('Missed — no saved workout')
-    expect(rows[1]!.text).toContain('It is not moved to today.')
-    expect(rows[1]!.buttons).toEqual([{ primary: false, label: 'Log past workout' }])
+    // Agenda rows keep the server's order (EF-3321).
+    expect(rows.map(row => [row.displayStatus, row.mark])).toEqual([['missed', 'missed'], ['completed', 'completed']])
+    expect(rows[0]!.text).toContain('Missed — no saved workout')
+    expect(rows[0]!.text).toContain('It is not moved to today.')
+    expect(rows[0]!.buttons).toEqual([{ primary: false, label: 'Log past workout' }])
+    expect(rows[1]!.text).toContain('Completed · 6:05')
+    expect(rows[1]!.buttons).toEqual([{ primary: false, label: 'View workout' }])
     expect(html).not.toContain('Create planned workout and open')
   })
 
@@ -267,8 +273,8 @@ describe('CalendarView rendering (EF-1474)', () => {
     expect(marksOn(html, '2026-09-10').map(mark => mark.label)).toEqual(['Beendet (übersprungen oder abgebrochen)'])
     expect(marksOn(html, '2026-09-12').map(mark => mark.label)).toEqual(['Geplant'])
     const rows = agendaRows(html)
-    expect(rows[1]!.text).toContain('Verpasst — kein Training gespeichert')
-    expect(rows[1]!.buttons).toEqual([{ primary: false, label: 'Vergangenes Training erfassen' }])
+    expect(rows[0]!.text).toContain('Verpasst — kein Training gespeichert')
+    expect(rows[0]!.buttons).toEqual([{ primary: false, label: 'Vergangenes Training erfassen' }])
   })
 })
 
@@ -288,11 +294,11 @@ describe('compact calendar card (EF-1474)', () => {
   it('counts sessions without claiming every session was completed, and names a missed first item', () => {
     const withoutGoals = responseWith(undefined)
     const summary = compactSummary(parseTrainingView(wrap(withoutGoals)), { locale: 'en', system: 'metric', ...translator('en') })
-    expect(summary.facts).toEqual([{ label: 'Sessions', value: '11' }, { label: 'Completed', value: '2' }, { label: 'Days trained', value: '2' }])
-    expect(summary.detail).toEqual({ label: 'On this day', value: 'Lower body B · Completed' })
-    const missedFirst = { ...withoutGoals, agenda: { ...fixture.response.agenda, items: [...fixture.response.agenda.items].reverse() } }
-    expect(compactSummary(parseTrainingView(wrap(missedFirst)), { locale: 'en', system: 'metric', ...translator('en') }).detail?.value).toBe('Evening mobility · Missed')
-    expect(compactSummary(parseTrainingView(wrap(missedFirst)), { locale: 'de', system: 'metric', ...translator('de') }).detail?.value).toBe('Evening mobility · Verpasst')
+    expect(summary.facts).toEqual([{ label: 'Sessions', value: '12' }, { label: 'Completed', value: '2' }, { label: 'Days trained', value: '2' }])
+    expect(summary.detail).toEqual({ label: 'On this day', value: 'Evening mobility · Missed' })
+    expect(compactSummary(parseTrainingView(wrap(withoutGoals)), { locale: 'de', system: 'metric', ...translator('de') }).detail?.value).toBe('Evening mobility · Verpasst')
+    const completedFirst = { ...withoutGoals, agenda: { ...fixture.response.agenda, items: [...fixture.response.agenda.items].reverse() } }
+    expect(compactSummary(parseTrainingView(wrap(completedFirst)), { locale: 'en', system: 'metric', ...translator('en') }).detail?.value).toBe('Lower body B · Completed')
     expect(JSON.stringify(messages)).not.toMatch(/all sessions (were )?complete/i)
   })
 })
@@ -388,8 +394,8 @@ describe('calendar goal days (EF-1889)', () => {
       { text: 'Squat 140 kg for a single at the spring regional powerlifting meet Target date', button: ['Open goal in eFitware: Squat 140 kg for a single at the spring regional powerlifting meet', 'Open goal'] }
     ])
     const agenda = html.split('id="calendar-agenda-title"')[1]!
-    expect(agenda.indexOf('data-goal-day')).toBeLessThan(agenda.indexOf('Lower body B'))
-    expect(agendaRows(html).map(row => row.displayStatus)).toEqual(['completed', 'missed'])
+    expect(agenda.indexOf('data-goal-day')).toBeLessThan(agenda.indexOf('Evening mobility'))
+    expect(agendaRows(html).map(row => row.displayStatus)).toEqual(['missed', 'completed'])
     expect(agenda).not.toContain(empty)
     const other = await render(selecting('2026-09-16'))
     expect(goalRows(other).map(row => row.text)).toEqual(['Bench 100 kg Target date'])
@@ -420,8 +426,8 @@ describe('calendar goal days (EF-1889)', () => {
     expect(summary(responseWith(several)).detail).toEqual({ label: 'Target date', value: 'Run 5 km under 25 minutes and Squat 140 kg for a single at the spring regional powerlifting meet' })
     expect(summary(responseWith(several), 'de').detail).toEqual({ label: 'Zieldatum', value: 'Run 5 km under 25 minutes und Squat 140 kg for a single at the spring regional powerlifting meet' })
     expect(summary(responseWith(several)).facts).toEqual(summary(noGoals).facts)
-    expect(summary(responseWith([bench])).detail).toEqual({ label: 'On this day', value: 'Lower body B · Completed' })
-    expect(summary(responseWith([])).detail).toEqual({ label: 'On this day', value: 'Lower body B · Completed' })
+    expect(summary(responseWith([bench])).detail).toEqual({ label: 'On this day', value: 'Evening mobility · Missed' })
+    expect(summary(responseWith([])).detail).toEqual({ label: 'On this day', value: 'Evening mobility · Missed' })
     expect(compactSummary(parseTrainingView(selecting('2026-09-16')), options('en')).detail).toEqual({ label: 'Target date', value: 'Bench 100 kg' })
   })
 
