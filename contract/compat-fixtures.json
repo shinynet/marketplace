@@ -620,7 +620,7 @@
   ],
   "getCalendarResponse": {
     "name": "missed-and-ended-days",
-    "note": "One get_calendar response (EF-1474). today is the account's calendar day; open_calendar wraps the same response as { view: 'calendar', record: { from, to, date, ...response }, related: {}, presentation }. Every day satisfies sessionCount = completed + inProgress + planned + missed + ended. Every program-backed day's summary carries programs (application EF-1575, marketplace 0.1.25): each contributing program once, in session order, with its own sessionCount; the counts sum to programSessionCount. goalDays (application EF-1889, marketplace 0.1.38) lists the user's active goals whose target date falls in the range, ordered by date, then name, then goalId; they are markers only and change no day's sessions, counts or agenda.",
+    "note": "One get_calendar response (EF-1474). today is the account's calendar day; open_calendar wraps the same response as { view: 'calendar', record: { from, to, date, ...response }, related: {}, presentation }. Every day satisfies sessionCount = completed + inProgress + planned + missed + ended. Every program-backed day's summary carries programs (application EF-1575, marketplace 0.1.25): each contributing program once, in session order, with its own sessionCount; the counts sum to programSessionCount. goalDays (application EF-1889, marketplace 0.1.38) lists the user's active goals whose target date falls in the range, ordered by date, then name, then goalId; they are markers only and change no day's sessions, counts or agenda. Each day's sessions, and so its agenda and the session its summary leads with, follow the application's day order (EF-3321): in progress, then planned and missed by program and the schedule's dayOrder (absent as 0), then completed, then skipped or abandoned.",
     "today": "2026-09-12",
     "from": "2026-09-07",
     "to": "2026-09-20",
@@ -628,12 +628,12 @@
     "dayRoles": {
       "2026-09-07": "trained by hand: an untapped occurrence satisfied by an unplanned completed workout, counted once",
       "2026-09-08": "missed: a past untapped occurrence",
-      "2026-09-09": "mixed past day: a completed scheduled workout and a second schedule's untapped occurrence, each schedule in its own program",
+      "2026-09-09": "mixed past day: a second schedule's missed occurrence leads a completed scheduled workout, each schedule in its own program",
       "2026-09-10": "skipped only",
       "2026-09-11": "abandoned only",
       "2026-09-12": "planned: today's untapped occurrence",
       "2026-09-13": "shared: two programs' untapped occurrences on a future day; programs credits each program once",
-      "2026-09-14": "manual-led: a one-off planned workout leads a program's untapped occurrence, so the summary has no programId and programs names the program"
+      "2026-09-14": "two-a-day: a program's morning occurrence (dayOrder 0) leads its opened evening session (dayOrder 1, an older schedule) and then a one-off planned workout"
     },
     "response": {
       "days": [
@@ -686,21 +686,20 @@
           "missedSessionCount": 1,
           "endedSessionCount": 0,
           "summary": {
-            "title": "Lower body B",
-            "status": "completed",
-            "durationSeconds": 3300,
-            "programId": "6a0000000000000000000001",
+            "title": "Evening mobility",
+            "status": "planned",
+            "programId": "6a0000000000000000000005",
             "programSessionCount": 2,
-            "programName": "Winter strength",
+            "programName": "Evening mobility",
             "programs": [
-              {
-                "programId": "6a0000000000000000000001",
-                "programName": "Winter strength",
-                "sessionCount": 1
-              },
               {
                 "programId": "6a0000000000000000000005",
                 "programName": "Evening mobility",
+                "sessionCount": 1
+              },
+              {
+                "programId": "6a0000000000000000000001",
+                "programName": "Winter strength",
                 "sessionCount": 1
               }
             ]
@@ -800,22 +799,23 @@
         {
           "date": "2026-09-14",
           "status": "planned",
-          "sessionCount": 2,
+          "sessionCount": 3,
           "completedSessionCount": 0,
           "inProgressSessionCount": 0,
-          "plannedSessionCount": 2,
+          "plannedSessionCount": 3,
           "missedSessionCount": 0,
           "endedSessionCount": 0,
           "summary": {
-            "title": "Travel session",
+            "title": "Upper body A",
             "status": "planned",
-            "programSessionCount": 1,
+            "programId": "6a0000000000000000000001",
+            "programSessionCount": 2,
             "programName": "Winter strength",
             "programs": [
               {
                 "programId": "6a0000000000000000000001",
                 "programName": "Winter strength",
-                "sessionCount": 1
+                "sessionCount": 2
               }
             ]
           }
@@ -825,14 +825,6 @@
         "date": "2026-09-09",
         "items": [
           {
-            "id": "6b0000000000000000000003",
-            "time": "2026-09-09T06:05:00.000Z",
-            "modality": "resistance",
-            "name": "Lower body B",
-            "status": "completed",
-            "displayStatus": "completed"
-          },
-          {
             "id": "occ-5f0000000000000000000002-2026-09-09",
             "time": "2026-09-09T00:00:00.000Z",
             "modality": "mobility",
@@ -840,6 +832,14 @@
             "status": "planned",
             "displayStatus": "missed",
             "scheduleId": "5f0000000000000000000002"
+          },
+          {
+            "id": "6b0000000000000000000003",
+            "time": "2026-09-09T06:05:00.000Z",
+            "modality": "resistance",
+            "name": "Lower body B",
+            "status": "completed",
+            "displayStatus": "completed"
           }
         ]
       },
