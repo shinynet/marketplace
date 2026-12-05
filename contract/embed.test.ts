@@ -77,17 +77,20 @@ describe('full-workspace embed wrapper', () => {
     }
   })
 
-  it('keeps the link beside the frame without frameDomains until the exact-origin ready handshake', async () => {
-    const { open, frame, fallback, fromFrame } = await harness()
+  it('keeps the link above the frame without frameDomains until the exact-origin ready handshake', async () => {
+    const { root, open, frame, fallback, fromFrame } = await harness()
     open({ appOrigin })
     expect(frame()).not.toBeNull()
     expect(fallback()).not.toBeNull()
+    expect([...root.children].map(child => child.tagName)).toEqual(['DIV', 'IFRAME'])
+    expect(root.firstElementChild!.contains(fallback())).toBe(true)
     fromFrame({ type: 'efitware:ready', version: 1 }, { origin: 'https://evil.test' })
     fromFrame({ type: 'efitware:ready', version: 1 }, { source: window })
     fromFrame({ type: 'efitware:ready', version: 2 })
     expect(fallback()).not.toBeNull()
     fromFrame({ type: 'efitware:ready', version: 1 })
     expect(fallback()).toBeNull()
+    expect([...root.children]).toEqual([frame()])
   })
 
   it('dispatches exact navigate and invalidate envelopes and refuses non-internal paths', async () => {

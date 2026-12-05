@@ -102,11 +102,12 @@ export const startEmbed = async ({ app, root, locale }: { app: EmbedApp, root: H
     frame = document.createElement('iframe')
     frame.title = 'eFitware'
     frame.src = appOrigin + initialPath
+    root.classList.add('framed')
     root.replaceChildren(frame)
-    // A host that reports no frame domains may still block the frame: offer the link until the application confirms it loaded.
+    // A host that reports no frame domains may still block the frame: offer the link above it until the application confirms it loaded.
     if (frameDomains === undefined) {
       notice = fallback(text.notLoading)
-      root.append(notice)
+      root.prepend(notice)
     }
   }
 
