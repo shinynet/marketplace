@@ -17,8 +17,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
-      - name: Verify deterministic card
+      - name: Verify deterministic card and embed wrapper
         run: |
-          sha256sum dist/card/workout.html > "$RUNNER_TEMP/card.sha256"
+          sha256sum dist/card/workout.html dist/embed/embed.html > "$RUNNER_TEMP/card.sha256"
           pnpm build
           sha256sum --check "$RUNNER_TEMP/card.sha256"

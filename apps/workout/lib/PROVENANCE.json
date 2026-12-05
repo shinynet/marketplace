@@ -245,6 +245,15 @@
       "commit": "88dca5a4cc1c328f253347e0c68707bd26a7d832",
       "sourceSha256": "bb13f30b16fec4da97fa893fb31a35cb2be0ea163caec10ce8683fafb421287e",
       "sha256": "bb13f30b16fec4da97fa893fb31a35cb2be0ea163caec10ce8683fafb421287e"
+    },
+    {
+      "path": "apps/embed/hostBridgeProtocol.ts",
+      "source": "app/platform/embedded/hostBridge.ts",
+      "repository": "shinynet/efitware-app",
+      "commit": "1dd3536873613eb5b090c1fdf58e244a1cf44909",
+      "sourceSha256": "508ad30e274043f6e9bc8d3b1cea9ce8b12f4a5b52e81a3d9e5e8e3b022cdf1a",
+      "sha256": "f7b130901defe2b153c32ef76de445ef3de0492af1aa76b5eb3c9d578a4f4a2c",
+      "transformation": "Projection of the host-protocol envelopes seen from the wrapper: the outbound sendMessage/open union becomes the inbound schema and the inbound result/navigate/invalidate schema becomes the outbound type. EF-3159 adds the efitware:ready handshake, which this source does not yet send."
     }
   ]
 }
