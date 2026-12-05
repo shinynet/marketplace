@@ -7,8 +7,8 @@
     "node": ">=24 <25"
   },
   "scripts": {
-    "build": "vite build --config apps/workout/vite.config.ts && node scripts/generate-contract.ts",
-    "typecheck": "vue-tsc --noEmit -p apps/workout/tsconfig.json && tsc --noEmit -p tsconfig.scripts.json",
+    "build": "vite build --config apps/workout/vite.config.ts && vite build --config apps/embed/vite.config.ts && node scripts/generate-contract.ts",
+    "typecheck": "vue-tsc --noEmit -p apps/workout/tsconfig.json && tsc --noEmit -p apps/embed/tsconfig.json && tsc --noEmit -p tsconfig.scripts.json",
     "test": "vitest run",
     "lint": "eslint .",
     "release:build": "node scripts/build-release.ts"

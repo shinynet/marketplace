@@ -1,3 +1,13 @@
+# 0.1.45 full-workspace embed candidate (EF-3159)
+
+Prepared for independent review. Not tagged, staged, promoted or published.
+Both candidate plugin manifests identify 0.1.45; catalogs and channels retain
+0.1.44. Manifest format 9 adds `embed.html` (28 assets) and `embedSha256`. See
+the current candidate section in [release contracts](releases.md). The final
+immutable manifest identity will be recorded after strict packaging at the
+reviewed commit. No evidence below for an older release is claimed for this
+candidate.
+
 # 0.1.44 completed unified planning promotion (EF-2566)
 
 Reviewed source `12eb08a6854d1877faf7d55056b9ee30242fcd4d` is preserved by annotated tag [v0.1.44](https://github.com/shinynet/marketplace/releases/tag/v0.1.44) and main ancestry. Immutable stable release `443620790` contains 27 assets; manifest SHA-256 is `d432aabea38c81734f17106a1e67412e65eb54ee74e3980e23e2713c21d9f0be`. Its minimum app capability is `3ddc8ab37dec714decedea9b86cc192a68524867`.
