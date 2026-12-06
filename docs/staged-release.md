@@ -1,12 +1,10 @@
-# 0.1.45 full-workspace embed candidate (EF-3159)
+# 0.1.45 full-workspace embed promotion (EF-3159, prepared)
 
-Prepared for independent review. Not tagged, staged, promoted or published.
-Both candidate plugin manifests identify 0.1.45; catalogs and channels retain
-0.1.44. Manifest format 9 adds `embed.html` (28 assets) and `embedSha256`. See
-the current candidate section in [release contracts](releases.md). The final
-immutable manifest identity will be recorded after strict packaging at the
-reviewed commit. No evidence below for an older release is claimed for this
-candidate.
+Reviewed source `f405caeb6d646a842e400250b70834c25ffff3a2` is preserved by annotated tag [v0.1.45](https://github.com/shinynet/marketplace/releases/tag/v0.1.45) and `main` ancestry ([PR #57](https://github.com/shinynet/marketplace/pull/57), merged cleanly without squash). Staged prerelease (run [47583474049](https://github.com/shinynet/marketplace/actions/runs/47583474049)) contains 28 assets including `embed.html`; manifest SHA-256 is `823508b565ea71199db92eb188e626627e505af6c35211493ab84c516422b527`. Its minimum app capability is `3ddc8ab37dec714decedea9b86cc192a68524867`.
+
+Compatible [v0.40.0](https://github.com/shinynet/efitware-app/releases/tag/v0.40.0) serves source `247392953b61bacfd7e3e61b69c533e19eac6bff` at READY production deployment `dpl_GFSQFbPeSfVLu5ZPEAvJXpTydSMg` (release run [47589354747](https://github.com/shinynet/efitware-app/actions/runs/47589354747), OTA published to all 8 active staging lanes with production OTA held per policy). `https://app.efitware.com/api/v1/release` and `/api/v1/release/commits/f083f27c9c4ebcdb92f07fc09d966e690997440d` both return `0.40.0`.
+
+This promotion changes only channel/receipt metadata and nonserved documentation. Both versionless catalogs and both `0.1.45` plugin manifests remain byte-identical. After merge, `promote-release.yml` verifies all 28 immutable assets and digests before clearing the prerelease flag and marking `v0.1.45` latest. External WorkOS embedded provisioning and live Claude Desktop / recipient-account qualification remain tracked separately in `EF-3159` and `EF-3162`.
 
 # 0.1.44 completed unified planning promotion (EF-2566)
 
