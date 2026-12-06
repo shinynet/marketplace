@@ -250,10 +250,10 @@
       "path": "apps/embed/hostBridgeProtocol.ts",
       "source": "app/platform/embedded/hostBridge.ts",
       "repository": "shinynet/efitware-app",
-      "commit": "1dd3536873613eb5b090c1fdf58e244a1cf44909",
-      "sourceSha256": "508ad30e274043f6e9bc8d3b1cea9ce8b12f4a5b52e81a3d9e5e8e3b022cdf1a",
-      "sha256": "f7b130901defe2b153c32ef76de445ef3de0492af1aa76b5eb3c9d578a4f4a2c",
-      "transformation": "Projection of the host-protocol envelopes seen from the wrapper: the outbound sendMessage/open union becomes the inbound schema and the inbound result/navigate/invalidate schema becomes the outbound type. EF-3159 adds the efitware:ready handshake, which this source does not yet send."
+      "commit": "6aa2e08e92f7a5da2cec96d03db608ba21c2bc78",
+      "sourceSha256": "da9c92fbd506ee3b781ff364aa29d93d232ca8c24c9845b2be65c0678db00841",
+      "sha256": "3c3310bb8263129e38a20d8faa1062eac015b1739dfccf39289813eeed581e97",
+      "transformation": "Projection of the host-protocol envelopes seen from the wrapper: the outbound ready/sendMessage/open/requestTicket union becomes the inbound schema and the inbound sendMessageResult/navigate/invalidate/authTicket schema becomes the outbound type. EF-3497 adds the efitware:requestTicket / efitware:authTicket ticket-exchange pair, which this source does not yet send."
     }
   ]
 }

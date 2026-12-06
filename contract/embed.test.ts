@@ -5,17 +5,24 @@ import { startEmbed, type EmbedApp } from '../apps/embed/embed'
 const appOrigin = 'https://app.efitware.test'
 type ToolCallback = (args: Record<string, unknown>) => { isError?: boolean }
 
-const harness = async ({ frameDomains, message = true, sendMessage = async () => ({}) }: {
+const harness = async ({ frameDomains, message = true, serverTools = true, sendMessage = async () => ({}), callServerTool = async () => ({ content: [], structuredContent: { ticket: 'hdr.pay.sig' } }) }: {
   frameDomains?: string[]
   message?: boolean
+  serverTools?: boolean
   sendMessage?: () => Promise<{ isError?: boolean }>
+  callServerTool?: () => Promise<{ content: never[], isError?: boolean, structuredContent?: Record<string, unknown> }>
 } = {}) => {
   const tools = new Map<string, ToolCallback>()
   const fake = {
     registerTool: vi.fn((name: string, _config: unknown, callback: ToolCallback) => { tools.set(name, callback) }),
     connect: vi.fn(async () => {}),
-    getHostCapabilities: () => ({ ...(message ? { message: {} } : {}), sandbox: frameDomains ? { csp: { frameDomains } } : {} }),
+    getHostCapabilities: () => ({
+      ...(message ? { message: {} } : {}),
+      ...(serverTools ? { serverTools: {} } : {}),
+      sandbox: frameDomains ? { csp: { frameDomains } } : {}
+    }),
     sendMessage: vi.fn(sendMessage),
+    callServerTool: vi.fn(callServerTool),
     openLink: vi.fn(async () => ({})),
     ontoolresult: undefined as undefined | ((params: { content: never[], structuredContent?: Record<string, unknown> }) => void)
   }
@@ -144,5 +151,52 @@ describe('full-workspace embed wrapper', () => {
     await Promise.resolve()
     expect(fake.sendMessage).not.toHaveBeenCalled()
     expect(fake.openLink).not.toHaveBeenCalled()
+  })
+
+  it('relays an embed sign-in ticket to the exact origin with matching requestId', async () => {
+    const { fake, open, fromFrame, posted } = await harness({ frameDomains: [appOrigin] })
+    open({ appOrigin })
+    const postMessage = posted()
+    fromFrame({ type: 'efitware:requestTicket', version: 1, requestId: 'req-42' })
+    await vi.waitFor(() => expect(postMessage).toHaveBeenCalledWith(
+      { type: 'efitware:authTicket', version: 1, requestId: 'req-42', ticket: 'hdr.pay.sig' },
+      appOrigin
+    ))
+    expect(fake.callServerTool).toHaveBeenCalledWith({ name: 'issue_embed_ticket', arguments: {} })
+  })
+
+  it('ignores requestTicket from a spoofed origin or source', async () => {
+    const { fake, open, fromFrame, posted } = await harness({ frameDomains: [appOrigin] })
+    open({ appOrigin })
+    const postMessage = posted()
+    for (const spoof of [{ origin: 'https://evil.test' }, { source: window }]) {
+      fromFrame({ type: 'efitware:requestTicket', version: 1, requestId: 'req-spoof' }, spoof)
+    }
+    await Promise.resolve()
+    expect(fake.callServerTool).not.toHaveBeenCalled()
+    expect(postMessage).not.toHaveBeenCalled()
+  })
+
+  it('replies without ticket when serverTools is absent, on tool error, rejection, or malformed payload', async () => {
+    const cases = [
+      { options: { serverTools: false }, expectsCall: false },
+      { options: { callServerTool: async () => ({ content: [], isError: true, structuredContent: { ticket: 'hdr.pay.sig' } }) }, expectsCall: true },
+      { options: { callServerTool: () => Promise.reject(new Error('refused')) }, expectsCall: true },
+      { options: { callServerTool: async () => ({ content: [], structuredContent: { ticket: 'not-a-jwt' } }) }, expectsCall: true },
+      { options: { callServerTool: async () => ({ content: [], structuredContent: { ticket: 'a.b.' + 'c'.repeat(1024) } }) }, expectsCall: true },
+      { options: { callServerTool: async () => ({ content: [] }) }, expectsCall: true }
+    ]
+    for (const { options, expectsCall } of cases) {
+      const { fake, open, fromFrame, posted } = await harness({ frameDomains: [appOrigin], ...options })
+      open({ appOrigin })
+      const postMessage = posted()
+      fromFrame({ type: 'efitware:requestTicket', version: 1, requestId: 'req-fail' })
+      await vi.waitFor(() => expect(postMessage).toHaveBeenCalledWith(
+        { type: 'efitware:authTicket', version: 1, requestId: 'req-fail' },
+        appOrigin
+      ))
+      if (expectsCall) expect(fake.callServerTool).toHaveBeenCalledWith({ name: 'issue_embed_ticket', arguments: {} })
+      else expect(fake.callServerTool).not.toHaveBeenCalled()
+    }
   })
 })

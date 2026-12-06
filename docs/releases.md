@@ -1,3 +1,11 @@
+## Embedded zero sign-in ticket relay (0.1.46, EF-3497, staged)
+
+Adds the `efitware:requestTicket` / `efitware:authTicket` message pair to `apps/embed/` (`embed.html`) so the framed eFitware application acquires and renews its short-lived in-memory bearer through the app-only `issue_embed_ticket` tool via `app.callServerTool` instead of prompting for Magic Auth sign-in inside the frame.
+
+- `apps/embed/hostBridgeProtocol.ts` adds `efitware:requestTicket` (inbound) and `efitware:authTicket` (outbound, optional `ticket`), recorded in `apps/workout/lib/PROVENANCE.json` against `efitware-app` `6aa2e08e92f7a5da2cec96d03db608ba21c2bc78`.
+- `apps/embed/embed.ts` checks exact `appOrigin` and `frame.contentWindow`, returns an empty `authTicket` reply when host `serverTools` is absent or on tool error / rejection / invalid compact-JWS shape, and posts valid tickets exclusively to `appOrigin` without logging or retaining them.
+- Model-facing inventory (`contract/server-contract.json`, `contract/view-coverage.json`, `SKILL.md`) and manifest `formatVersion` 9 are unchanged; `issue_embed_ticket` is app-only (`visibility: ['app']`) and stays out of the model-facing contract.
+
 ## Full-workspace embed (0.1.45, EF-3159, promotion prepared)
 
 Immutable tag `v0.1.45` retains reviewed source `f405caeb6d646a842e400250b70834c25ffff3a2` (merged into `main` via [PR #57](https://github.com/shinynet/marketplace/pull/57) without squash). Its 28 immutable assets have manifest SHA-256 `823508b565ea71199db92eb188e626627e505af6c35211493ab84c516422b527` and minimum application capability `3ddc8ab37dec714decedea9b86cc192a68524867`. Compatible [v0.40.0](https://github.com/shinynet/efitware-app/releases/tag/v0.40.0) (release run [47589354747](https://github.com/shinynet/efitware-app/actions/runs/47589354747)) serves source `247392953b61bacfd7e3e61b69c533e19eac6bff` at READY production deployment `dpl_GFSQFbPeSfVLu5ZPEAvJXpTydSMg` (`https://app.efitware.com/api/v1/release` verified `0.40.0`). Both versionless catalogs and both `0.1.45` plugin manifests stay byte-identical; `promote-release.yml` verifies every asset before marking `v0.1.45` stable and latest.
