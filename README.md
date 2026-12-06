@@ -12,6 +12,10 @@ The stable website marketplace is `https://www.efitware.com/marketplace.git`. Ch
 
 See [client installation and removal](plugins/efitware/INSTALL.md), [privacy](https://app.efitware.com/privacy), and [terms](https://app.efitware.com/terms).
 
+### Claude Desktop companion
+
+[eFitware Today & Quick-Log](artifacts/efitware-today/README.md) is a shareable Claude Artifact. It shows today's training and this week's goals, logs sets through the eFitware connector, and can be installed as a desktop app with a menu bar item and workout reminders. It is shared by link and is not part of the plugin release.
+
 ## Develop
 
 Development requires Node.js 24, the pinned pnpm version, and the `zip` utility. Install dependencies with `pnpm install --frozen-lockfile`. Run `pnpm build`, `pnpm typecheck`, `pnpm lint`, and `pnpm test`.
