@@ -1,3 +1,13 @@
+# 0.1.46 embedded zero sign-in ticket relay (EF-3497, staged)
+
+This staged release adds the `efitware:requestTicket` / `efitware:authTicket` ticket-relay envelope pair to `embed.html` (`apps/embed/hostBridgeProtocol.ts`, `apps/embed/embed.ts`) so the framed eFitware application can request a 30-second single-use sign-in ticket from the app-only `issue_embed_ticket` MCP tool via `app.callServerTool({ name: 'issue_embed_ticket', arguments: {} })`.
+
+- Validates `efitware:requestTicket` against the exact `appOrigin` and `frame.contentWindow`, echoes `requestId` on every `efitware:authTicket` reply, and omits `ticket` when host `serverTools` is unavailable or on `isError`, rejection, or malformed/overlong payloads.
+- Inert against currently released `v0.41.0` (which never posts `efitware:requestTicket`). No change to `contract/server-contract.json` (`minimumAppCommit` unchanged), `contract/view-coverage.json`, `SKILL.md`, or manifest `formatVersion` 9.
+- Both plugin manifests (`plugins/efitware/.codex-plugin/plugin.json` and `plugins/efitware/.claude-plugin/plugin.json`) identify `0.1.46`.
+
+---
+
 # 0.1.45 full-workspace embed promotion (EF-3159, prepared)
 
 Reviewed source `f405caeb6d646a842e400250b70834c25ffff3a2` is preserved by annotated tag [v0.1.45](https://github.com/shinynet/marketplace/releases/tag/v0.1.45) and `main` ancestry ([PR #57](https://github.com/shinynet/marketplace/pull/57), merged cleanly without squash). Staged prerelease (run [47583474049](https://github.com/shinynet/marketplace/actions/runs/47583474049)) contains 28 assets including `embed.html`; manifest SHA-256 is `823508b565ea71199db92eb188e626627e505af6c35211493ab84c516422b527`. Its minimum app capability is `3ddc8ab37dec714decedea9b86cc192a68524867`.

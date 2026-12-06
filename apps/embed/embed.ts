@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { fromApplicationSchema, type ToApplication } from './hostBridgeProtocol'
 
 /** The part of the MCP App bridge the wrapper uses. */
-export type EmbedApp = Pick<App, 'registerTool' | 'connect' | 'getHostCapabilities' | 'sendMessage' | 'openLink' | 'ontoolresult'>
+export type EmbedApp = Pick<App, 'registerTool' | 'connect' | 'getHostCapabilities' | 'sendMessage' | 'callServerTool' | 'openLink' | 'ontoolresult'>
 
 const copy = {
   en: { open: 'Open eFitware', blocked: 'eFitware can’t be shown inside this chat.', notLoading: 'Not loading?' },
@@ -12,6 +12,8 @@ const copy = {
 
 /** The `open_efitware` result fields the wrapper reads. */
 const openResultSchema = z.object({ appOrigin: z.string(), path: z.string().optional().catch(undefined) })
+/** The `issue_embed_ticket` structured result: a compact JWS ticket. */
+const ticketResultSchema = z.object({ ticket: z.string().max(1024).regex(/^[\w-]+\.[\w-]+\.[\w-]+$/) })
 
 /** The exact `https://host[:port]` origin, or undefined for anything else (path, query, hash, userinfo, wildcard, other scheme). */
 const exactHttpsOrigin = (value: unknown) => {
@@ -122,6 +124,19 @@ export const startEmbed = async ({ app, root, locale }: { app: EmbedApp, root: H
     }
   }
 
+  const issueTicket = async (requestId: string) => {
+    const reply = (ticket?: string) => post({ type: 'efitware:authTicket', version: 1, requestId, ...(ticket ? { ticket } : {}) })
+    if (!app.getHostCapabilities()?.serverTools) return reply()
+    try {
+      const response = await app.callServerTool({ name: 'issue_embed_ticket', arguments: {} })
+      if (response.isError) return reply()
+      const parsed = ticketResultSchema.safeParse(response.structuredContent)
+      reply(parsed.success ? parsed.data.ticket : undefined)
+    } catch {
+      reply()
+    }
+  }
+
   window.addEventListener('message', (event) => {
     if (!frame || !appOrigin || event.origin !== appOrigin || event.source !== frame.contentWindow) return
     const parsed = fromApplicationSchema.safeParse(event.data)
@@ -132,6 +147,8 @@ export const startEmbed = async ({ app, root, locale }: { app: EmbedApp, root: H
       notice = undefined
     } else if (message.type === 'efitware:sendMessage') {
       void deliver(message.requestId, message.text)
+    } else if (message.type === 'efitware:requestTicket') {
+      void issueTicket(message.requestId)
     } else {
       const url = internalUrl(appOrigin, message.path)
       if (url) void app.openLink({ url }).catch(() => undefined)

@@ -12,7 +12,8 @@ import { z } from 'zod'
 export const fromApplicationSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('efitware:ready'), version: z.literal(1) }),
   z.object({ type: z.literal('efitware:sendMessage'), version: z.literal(1), requestId: z.string(), text: z.string() }),
-  z.object({ type: z.literal('efitware:open'), version: z.literal(1), path: z.string() })
+  z.object({ type: z.literal('efitware:open'), version: z.literal(1), path: z.string() }),
+  z.object({ type: z.literal('efitware:requestTicket'), version: z.literal(1), requestId: z.string() })
 ])
 export type FromApplication = z.infer<typeof fromApplicationSchema>
 
@@ -21,3 +22,4 @@ export type ToApplication
   = | { type: 'efitware:sendMessageResult', version: 1, requestId: string, isError?: boolean, unsupported?: boolean }
     | { type: 'efitware:navigate', version: 1, path: string }
     | { type: 'efitware:invalidate', version: 1 }
+    | { type: 'efitware:authTicket', version: 1, requestId: string, ticket?: string }
