@@ -76,6 +76,31 @@ describe('TodayApp write gating', () => {
     expect(button(root, 'Check in').disabled).toBe(false)
   })
 
+  it('keeps Check in disabled until the readback after Dismiss and refresh completes', async () => {
+    let releaseReadback: (() => void) | undefined
+    const checkIns: Handler[] = [
+      () => ({ data: [], meta: { total: 0 } }),
+      // The readback after dismissal: held until the test releases it.
+      () => new Promise((resolve) => { releaseReadback = () => resolve({ data: [{ date: '2026-12-05' }], meta: { total: 1 } }) })
+    ]
+    const fake = connector({ ...base([]), get_goal_check_ins: checkIns, create_goal_check_in: [fail({ code: 'server_unavailable', message: 'timeout' })] })
+    const root = mount(fake.call)
+    await settle()
+    await press(button(root, 'Check in'))
+
+    await press(button(root, 'Dismiss and refresh'))
+    expect(button(root, 'Refreshing…')).toBeTruthy()
+    expect(button(root, 'Check in').disabled).toBe(true)
+    await press(button(root, 'Check in'))
+    expect(fake.of('create_goal_check_in')).toHaveLength(1)
+
+    releaseReadback?.()
+    await settle()
+    expect(button(root, 'Refresh')).toBeTruthy()
+    expect(root.textContent).toContain('Checked in this week')
+    expect(button(root, 'Check in').disabled).toBe(false)
+  })
+
   it('shows refreshed server values beside the pending edit after a 409 and blocks the ordinary Log set', async () => {
     const workout = (revision: string, weight: number, reps: number) => () => ({
       workout: {

@@ -37,8 +37,10 @@ const day = computed(() => state.value?.day)
  * Ordinary write controls stay off while a lost-response retry or a conflict is
  * unresolved: the user either retries the retained request, confirms against the
  * latest version, or dismisses. Nothing else can mint a second key meanwhile.
+ * They also stay off during any refresh, including the readback after a dismissal,
+ * so the user sees whether a lost save landed before a new save is possible.
  */
-const canWrite = computed(() => !readOnlyHint.value && !busy.value && !pending.value && !!props.runtime.call)
+const canWrite = computed(() => !readOnlyHint.value && !busy.value && !loading.value && !pending.value && !!props.runtime.call)
 const conflictRows = computed(() => {
   const current = pending.value
   return current && !('item' in current) && current.outcome.status === 'conflict' && current.outcome.fresh
