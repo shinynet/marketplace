@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import {
-  MESSAGES, checkInRequest, confirmAfterConflict, defaultValues, displayLoadUnit, finishWorkoutRequest, logSetRequest,
+  MESSAGES, checkInRequest, confirmAfterConflict, conflictComparison, defaultValues, displayLoadUnit, finishWorkoutRequest, logSetRequest,
   logSetsRequest, loadToday, materialize, materializeRequest, missingWriteTools, performWrite, readWorkout, reminderFor,
   readOnlyHintFor, restrictsWrites, startWorkoutRequest, readFailure,
   type AgendaItem, type Failure, type GoalWeek, type LoggedSet, type QuickLogValues, type TodayState, type Workout,
@@ -20,7 +20,8 @@ const loading = ref(false)
 const busy = ref(false)
 const readOnlyHint = ref<string>()
 const active = ref<Workout>()
-const pending = ref<Pending>()
+// Shallow: the retained request must be resent exactly as sent, never as a reactive proxy.
+const pending = shallowRef<Pending>()
 const notice = ref<string>()
 const forms = reactive<Record<string, { weight?: number, reps?: number, duration?: number }>>({})
 /** One create_workout key per occurrence, kept across retries until it succeeds. */
@@ -32,7 +33,18 @@ let remindedDay: string | undefined
 const newKey = () => crypto.randomUUID()
 const online = () => navigator.onLine
 const day = computed(() => state.value?.day)
-const canWrite = computed(() => !readOnlyHint.value && !busy.value && !!props.runtime.call)
+/**
+ * Ordinary write controls stay off while a lost-response retry or a conflict is
+ * unresolved: the user either retries the retained request, confirms against the
+ * latest version, or dismisses. Nothing else can mint a second key meanwhile.
+ */
+const canWrite = computed(() => !readOnlyHint.value && !busy.value && !pending.value && !!props.runtime.call)
+const conflictRows = computed(() => {
+  const current = pending.value
+  return current && !('item' in current) && current.outcome.status === 'conflict' && current.outcome.fresh
+    ? conflictComparison(current.outcome.request, current.outcome.fresh)
+    : []
+})
 const statusLabel: Record<string, string> = {
   planned: 'Planned', in_progress: 'In progress', completed: 'Completed', skipped: 'Skipped', abandoned: 'Abandoned', missed: 'Missed'
 }
@@ -85,7 +97,11 @@ const applyOutcome = async (label: string, outcome: WriteOutcome) => {
     notice.value = outcome.failure.message
     return
   }
-  if (outcome.status === 'conflict' && outcome.fresh) active.value = outcome.fresh
+  if (outcome.status === 'conflict' && outcome.fresh) {
+    // Show what the server holds now; the user's edit lives only in the pending request.
+    seedForms(outcome.fresh, true)
+    active.value = outcome.fresh
+  }
   pending.value = { label, outcome }
 }
 
@@ -115,10 +131,12 @@ const confirmPending = async () => {
   await write(current.label, confirmAfterConflict(current.outcome.request, current.outcome.fresh, newKey))
 }
 
-const dismissPending = () => {
+/** Drops the pending request and re-reads, so the user sees whether a lost save landed. */
+const dismissPending = async () => {
   const current = pending.value
   if (current && 'item' in current) materializeKeys.delete(current.item.id)
   pending.value = undefined
+  await refresh()
 }
 
 // ----- Agenda ------------------------------------------------------------
@@ -129,7 +147,6 @@ const openItem = async (item: AgendaItem) => {
   busy.value = true
   try {
     active.value = await readWorkout(call, item.workoutId)
-    pending.value = undefined
   } catch (error) {
     notice.value = readFailure(error, online()).message
   } finally {
@@ -168,18 +185,20 @@ const startItem = async (item: AgendaItem) => {
 
 const formKey = (exercise: WorkoutExercise, set: LoggedSet) => `${exercise.weId}/${set.id}`
 const formFor = (exercise: WorkoutExercise, set: LoggedSet) => forms[formKey(exercise, set)] ?? {}
-// Seed each open set's form once from what was logged or planned; later readbacks keep user edits.
-watch(active, (workout) => {
-  if (!workout || !day.value) return
+/** Seeds open sets' forms from server values; `overwrite` replaces edits (after a conflict). */
+const seedForms = (workout: Workout, overwrite = false) => {
+  if (!day.value) return
   for (const exercise of workout.exercises) {
     for (const set of exercise.sets) {
       const key = formKey(exercise, set)
-      if (forms[key] || set.completed) continue
+      if ((forms[key] && !overwrite) || set.completed) continue
       const defaults = defaultValues(set, exercise, day.value)
       forms[key] = { weight: defaults.weight?.value, reps: defaults.reps, duration: defaults.duration }
     }
   }
-})
+}
+// Ordinary readbacks keep the user's unsent edits.
+watch(active, (workout) => { if (workout) seedForms(workout) })
 const tracksWeight = (set: LoggedSet) => set.weight !== undefined || set.plannedWeight !== undefined
 const tracksReps = (set: LoggedSet) => set.reps !== undefined || set.plannedReps !== undefined
 const tracksDuration = (set: LoggedSet) => set.duration !== undefined || set.plannedDuration !== undefined
@@ -361,9 +380,10 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="ghost"
+            :disabled="busy"
             @click="dismissPending"
           >
-            Dismiss
+            Dismiss and refresh
           </button>
         </div>
       </template>
@@ -380,9 +400,10 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="ghost"
+            :disabled="busy"
             @click="dismissPending"
           >
-            Dismiss
+            Dismiss and refresh
           </button>
         </div>
       </template>
@@ -391,6 +412,36 @@ onBeforeUnmount(() => {
         <p v-if="pending.outcome.freshFailure">
           {{ pending.outcome.freshFailure.message }}
         </p>
+        <table
+          v-if="conflictRows.length"
+          class="compare"
+        >
+          <thead>
+            <tr>
+              <th scope="col">
+                <span class="sr-only">Item</span>
+              </th>
+              <th scope="col">
+                Your change
+              </th>
+              <th scope="col">
+                Latest in eFitware
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="row in conflictRows"
+              :key="row.label"
+            >
+              <th scope="row">
+                {{ row.label }}
+              </th>
+              <td>{{ row.mine }}</td>
+              <td>{{ row.server }}</td>
+            </tr>
+          </tbody>
+        </table>
         <div class="actions">
           <button
             type="button"
@@ -402,9 +453,10 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="ghost"
+            :disabled="busy"
             @click="dismissPending"
           >
-            Discard my change
+            Keep eFitware's values
           </button>
         </div>
       </template>
@@ -445,7 +497,7 @@ onBeforeUnmount(() => {
             v-if="item.workoutId"
             type="button"
             class="ghost"
-            :disabled="busy"
+            :disabled="busy || !!pending"
             @click="openItem(item)"
           >
             Open

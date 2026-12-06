@@ -38,9 +38,9 @@ People get it from a public Claude Artifact link. Nitro does not serve it, and i
 
 A tool failure arrives inside the tool result (`isError`, `structuredContent.error.code` and `.status`), not as an HTTP status.
 
-- **Unknown outcome** (timeout, lost connection, offline, 5xx): **Retry** resends the identical request with the same `idempotencyKey` and `expectedRevision`, so the server never records it twice.
-- **Revision conflict** (`MCP_REVISION_CONFLICT`, status 409): the companion stops, reads `get_workout` again and shows the current workout. Nothing is saved until you choose **Save again on latest version**. That sends the same change with a new `idempotencyKey` and the new `expectedRevision`.
-- **Disconnected, revoked, write-restricted or offline:** the companion explains what to do. Sections that can still load stay visible.
+- **Unknown outcome** (timeout, lost connection, offline, 5xx): **Retry** resends the identical request with the same `idempotencyKey` and `expectedRevision`, so the server never records it twice. Until you retry or choose **Dismiss and refresh**, every other save button is disabled, so nothing can send the same change again under a new key.
+- **Revision conflict** (`MCP_REVISION_CONFLICT`, status 409): the companion stops and reads `get_workout` again. The form fields switch to the latest server values, and a table shows your change next to what eFitware holds now. Other save buttons stay disabled until you choose **Save again on latest version** or **Keep eFitware's values**. Save again sends your change with a new `idempotencyKey` and the new `expectedRevision`.
+- **Disconnected, revoked, write-restricted or offline:** the companion explains what to do. Sections that can still load stay visible. `MCP_ACCESS_REVOKED` (status 403) means the connector needs reconnecting, so it is reported as revoked, not as a write approval problem.
 
 ## Develop
 
@@ -48,6 +48,7 @@ A tool failure arrives inside the tool result (`isError`, `structuredContent.err
 | --- | --- |
 | `companion.ts` | Pure logic: account day and week, agenda and goal status, write requests, retry and conflict rules, error classification |
 | `companion.test.ts` | Vitest coverage of those rules (part of `pnpm test`) |
+| `TodayApp.test.ts` | Mounted-page tests (happy-dom): save buttons stay disabled during a pending retry or conflict, and a conflict shows both versions |
 | `TodayApp.vue`, `main.ts`, `styles.css`, `index.html` | The page, the connector bridge, and the desktop manifest (`menu-bar` and `notifications` only) |
 
 Run `pnpm artifact:build` to write one self-contained page to `dist/efitware-today/index.html`. `pnpm typecheck`, `pnpm lint` and `pnpm test` cover this folder.

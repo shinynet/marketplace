@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  MESSAGES, READ_TOOLS, REVISION_CONFLICT, WRITE_TOOLS, accountDay, checkInRequest, classifyFailure, confirmAfterConflict,
+  ACCESS_REVOKED, MESSAGES, READ_TOOLS, REVISION_CONFLICT, WRITE_TOOLS, accountDay, checkInRequest, classifyFailure, confirmAfterConflict,
   finishWorkoutRequest, loadToday, logSetRequest, logSetsRequest, materialize, materializeRequest, missingWriteTools,
-  performWrite, readOnlyHintFor, readWorkout, restrictsWrites, startWorkoutRequest,
+  conflictComparison, performWrite, readOnlyHintFor, readWorkout, restrictsWrites, startWorkoutRequest,
   type Tool, type ToolCaller, type Workout
 } from './companion.ts'
 
@@ -216,6 +216,28 @@ describe('revision conflict', () => {
   })
 })
 
+describe('conflict comparison', () => {
+  it('shows the pending edit next to the latest server values for each affected set', () => {
+    const fresh: Workout = {
+      id: 'aaaaaaaaaaaaaaaaaaaaaaaa', title: 'Upper A', status: 'in_progress', revision: R2,
+      exercises: [{ weId: 'we-bench', name: 'Bench press', loadUnit: 'lb', sets: [
+        { id: 's1', completed: true, weight: { value: 190, unit: 'lb' }, reps: 3 },
+        { id: 's2', completed: false, plannedWeight: { value: 185, unit: 'lb' }, plannedReps: { min: 5, max: 5 } }
+      ] }]
+    }
+    const request = logSetsRequest({ ...fresh, revision: R1 }, [
+      { weId: 'we-bench', setId: 's1', values: { weight: { value: 185, unit: 'lb' }, reps: 5 } },
+      { weId: 'we-bench', setId: 'gone', values: { reps: 5 } }
+    ], key)
+    expect(conflictComparison(request, fresh)).toEqual([
+      { label: 'Bench press set 1', mine: '185 lb × 5 (logged)', server: '190 lb × 3 (logged)' },
+      { label: 'Bench press set', mine: '× 5 (logged)', server: 'removed from the workout' }
+    ])
+    expect(conflictComparison(finishWorkoutRequest({ ...fresh, revision: R1 }, key), { ...fresh, status: 'completed' }))
+      .toEqual([{ label: 'Workout status', mine: 'completed', server: 'completed' }])
+  })
+})
+
 describe('explicit finish', () => {
   it('builds update_workout with status completed only from the finish action', () => {
     const workout: Workout = { id: 'aaaaaaaaaaaaaaaaaaaaaaaa', title: 'Upper A', status: 'in_progress', revision: R1, exercises: [] }
@@ -258,6 +280,8 @@ describe('read-only degradation and connector errors', () => {
     expect(classifyFailure({ code: 'needs_reauth', message: 'x' })).toMatchObject({ kind: 'revoked', message: MESSAGES.revoked })
     expect(classifyFailure(toolError('UNAUTHORIZED', 401))).toMatchObject({ kind: 'revoked' })
     expect(classifyFailure(toolError('FORBIDDEN', 403))).toMatchObject({ kind: 'write_restricted' })
+    // A revoked grant answers 403 too, but needs reconnecting rather than an approval change.
+    expect(classifyFailure(toolError(ACCESS_REVOKED, 403))).toEqual({ kind: 'revoked', message: MESSAGES.revoked, code: ACCESS_REVOKED })
     expect(classifyFailure({ code: 'blocked_by_policy', message: 'x' })).toMatchObject({ kind: 'write_restricted' })
     expect(classifyFailure({ code: 'not_granted', message: 'x' })).toMatchObject({ kind: 'unavailable', message: MESSAGES.unavailable })
     expect(classifyFailure(new TypeError('Failed to fetch'), false)).toMatchObject({ kind: 'offline' })

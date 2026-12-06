@@ -9,7 +9,8 @@ const runtime = shallowReactive<Runtime>({ call: undefined, listedTools: async (
 
 const bridge = (mcp: McpNamespace): ToolCaller => async (tool: Tool, input: Record<string, unknown>) => {
   // Never cache: every read is a fresh account read and writes must never replay.
-  const result = await mcp.callTool(EFITWARE_SERVER, tool, input, { cache: false })
+  // Plain JSON only: the runtime rejects inputs it cannot structured-clone (such as reactive proxies).
+  const result = await mcp.callTool(EFITWARE_SERVER, tool, JSON.parse(JSON.stringify(input)), { cache: false })
   // Older runtimes resolved tool failures with isError; normalize to the current rejection shape.
   if (result.isError) throw { code: 'tool_error', message: 'Tool error', result }
   return result.payload

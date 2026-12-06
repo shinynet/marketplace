@@ -229,6 +229,7 @@ export type FailureKind =
 export interface Failure { kind: FailureKind, message: string, code?: string }
 
 export const REVISION_CONFLICT = 'MCP_REVISION_CONFLICT'
+export const ACCESS_REVOKED = 'MCP_ACCESS_REVOKED'
 
 export const toolError = (error: unknown): { code?: string, status?: number, message?: string } | undefined => {
   const result = isRecord(error) && isRecord(error.result) ? error.result : undefined
@@ -259,6 +260,8 @@ export const classifyFailure = (error: unknown, online = true): Failure => {
     const envelope = toolError(error)
     if (envelope?.code === REVISION_CONFLICT || envelope?.status === 409) return { kind: 'conflict', message: MESSAGES.conflict, code: envelope?.code ?? REVISION_CONFLICT }
     if (envelope?.status !== undefined && envelope.status >= 500) return { kind: 'ambiguous', message: MESSAGES.ambiguous, code: envelope.code }
+    // Checked before the generic 403: a revoked grant needs reconnecting, not an approval change.
+    if (envelope?.code === ACCESS_REVOKED) return { kind: 'revoked', message: MESSAGES.revoked, code: envelope.code }
     if (envelope?.status === 401) return { kind: 'revoked', message: MESSAGES.revoked, code: envelope.code }
     if (envelope?.status === 403) return { kind: 'write_restricted', message: MESSAGES.writeRestricted, code: envelope.code }
     return { kind: 'rejected', message: envelope?.message ?? fallback ?? 'eFitware rejected the request.', code: envelope?.code }
@@ -393,6 +396,42 @@ export const performWrite = async (call: ToolCaller, request: WriteRequest, onli
   } catch {
     return { status: 'saved', payload }
   }
+}
+
+export interface ConflictRow { label: string, mine: string, server: string }
+
+const describeValues = (values: Record<string, unknown>): string => {
+  const weight = measurement(values.weight)
+  const parts = [
+    weight ? `${weight.value} ${weight.unit}` : undefined,
+    num(values.reps) !== undefined ? `× ${num(values.reps)}` : undefined,
+    num(values.duration) !== undefined ? `${num(values.duration)} s` : undefined
+  ].filter((part): part is string => part !== undefined)
+  return parts.length > 0 ? parts.join(' ') : '—'
+}
+
+/**
+ * The pending edit next to what the server holds now, per affected set, so the
+ * user decides with both in view. Root-level writes compare the workout status.
+ */
+export const conflictComparison = (request: WriteRequest, fresh: Workout): ConflictRow[] => {
+  if (request.tool === 'update_workout' || request.tool === 'start_workout') {
+    const patch = isRecord(request.input.patch) ? request.input.patch : {}
+    return [{ label: 'Workout status', mine: str(patch.status) ?? (request.tool === 'start_workout' ? 'start' : '—'), server: fresh.status }]
+  }
+  const entries = request.tool === 'log_sets' && Array.isArray(request.input.entries)
+    ? request.input.entries.filter(isRecord)
+    : request.tool === 'log_set' ? [request.input] : []
+  return entries.flatMap((entry): ConflictRow[] => {
+    const exercise = fresh.exercises.find(candidate => candidate.weId === entry.weId)
+    const index = exercise?.sets.findIndex(set => set.id === entry.setId) ?? -1
+    const set = index >= 0 ? exercise?.sets[index] : undefined
+    const label = set && exercise ? `${exercise.name} set ${index + 1}` : exercise ? `${exercise.name} set` : 'Set'
+    const server = set
+      ? `${describeValues({ weight: set.weight ?? set.plannedWeight, reps: set.reps ?? set.plannedReps?.max, duration: set.duration ?? set.plannedDuration })} (${set.completed ? 'logged' : 'not logged'})`
+      : 'removed from the workout'
+    return [{ label, mine: `${describeValues(isRecord(entry.set) ? entry.set : {})} (logged)`, server }]
+  })
 }
 
 /** After the user confirms against the fresh workout: same change, NEW key, NEW revision. */
