@@ -64,7 +64,7 @@ When health and body sharing is withheld, a limitation note is only `{ kind: 'pe
 
 ## What this surface can and cannot do
 
-127 tools: 67 reads, 60 writes.
+128 tools: 68 reads, 60 writes.
 
 | Read | Returns |
 | --- | --- |
@@ -162,6 +162,7 @@ When health and body sharing is withheld, a limitation note is only `{ kind: 'pe
 | `open_context` | Training-only profile, health, equipment, spaces, preferences or memories section. |
 | `open_memory` | One owned fact with dates, verified authorship and edit revision. Ordinary facts need no health sharing; recognized protected legacy facts require current sharing. |
 | `open_status` | Read-only account, connection or export-status card. |
+| `open_efitware` | Open the full eFitware workspace inside the conversation. Optional internal `path` (starting with `/`) selects the first screen. Read-only; the user works in the app itself. |
 | `open_integration` | Read-only owned connection and recorded sync-history card. |
 | `open_receipts` | Read-only retained action receipts with explicit supported undo controls. |
 | `open_workout_review` | Read-only saved Coach reflection and separately attributed external commentary. |
@@ -538,6 +539,8 @@ After an undo request or a question about recent saved changes, call `open_recei
 Use `open_status` for account/onboarding/consent, integration metadata or unexpired export status, and `open_integration` for one connection's recorded history. These are status views, not authorization, synchronization or archive-download flows.
 
 For a requested share preview, call `open_share` with the canonical source request, locale, unitSystem and explicit privacy options. The card displays already-localized content and can change inclusion options or copy its caption. Nothing is posted, uploaded or sent; do not claim a downloadable image was created. Use full progress tools for analysis because share charts are bounded previews.
+
+When the user wants to work in eFitware itself rather than see one record, call `open_efitware`. Where the host can frame it, the whole application opens in the conversation; otherwise the view offers a link that opens eFitware in the browser. While that workspace is open it adds two view tools: call `navigate_view` with an internal path such as `/calendar` to move it to a screen, and after you change records through eFitware MCP tools, call `refresh_view` once so the open workspace reloads the saved data cleanly. Neither tool changes data, and neither exists when no workspace is open.
 
 Finish by opening the requested outcome once. Supporting reads and intermediate mutations do not open cards. In an MCP Apps host, accompany the card with concise interpretation rather than repeating it as a table. A CLI can consume the same structured result and provide an accessible textual summary.
 

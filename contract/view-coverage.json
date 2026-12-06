@@ -120,6 +120,11 @@
       "resourceUri": "ui://efitware/app-v1.html",
       "schemaPath": "contract/workout-library-view.schema.json",
       "displayTool": "open_workout_library"
+    },
+    "workspace": {
+      "delivery": "implemented",
+      "resourceUri": "ui://efitware/embed-v1.html",
+      "displayTool": "open_efitware"
     }
   },
   "tools": {
@@ -753,6 +758,15 @@
       ],
       "delivery": "implemented",
       "interaction": "display"
+    },
+    "open_efitware": {
+      "role": "display",
+      "views": [
+        "workspace"
+      ],
+      "delivery": "implemented",
+      "interaction": "display",
+      "note": "Frames the whole eFitware application at the origin the result supplies; the wrapper exposes navigate_view and refresh_view app tools to the host AI."
     },
     "open_program": {
       "role": "display",
