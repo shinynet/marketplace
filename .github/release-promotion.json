@@ -1,11 +1,11 @@
 {
-  "version": "0.1.44",
-  "commit": "12eb08a6854d1877faf7d55056b9ee30242fcd4d",
-  "manifestSha256": "d432aabea38c81734f17106a1e67412e65eb54ee74e3980e23e2713c21d9f0be",
+  "version": "0.1.45",
+  "commit": "f405caeb6d646a842e400250b70834c25ffff3a2",
+  "manifestSha256": "823508b565ea71199db92eb188e626627e505af6c35211493ab84c516422b527",
   "minimumAppCommit": "3ddc8ab37dec714decedea9b86cc192a68524867",
   "appDeployment": {
-    "source": "d23ed4c8d9759e4ac3ed0e4b9b740e8f885efa83",
-    "id": "dpl_FFptRdYAjnmESmN9sEmgWDrcXAD5",
+    "source": "247392953b61bacfd7e3e61b69c533e19eac6bff",
+    "id": "dpl_GFSQFbPeSfVLu5ZPEAvJXpTydSMg",
     "state": "READY"
   }
 }
