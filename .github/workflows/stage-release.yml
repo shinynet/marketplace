@@ -30,4 +30,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/release/workout.html dist/release/*.zip dist/release/contract/*.json dist/release/manifest.json --verify-tag --prerelease --latest=false --title "eFitware $GITHUB_REF_NAME (staged)" --notes-file docs/staged-release.md
+          gh release create "$GITHUB_REF_NAME" dist/release/workout.html dist/release/embed.html dist/release/*.zip dist/release/contract/*.json dist/release/manifest.json --verify-tag --prerelease --latest=false --title "eFitware $GITHUB_REF_NAME (staged)" --notes-file docs/staged-release.md
