@@ -1,10 +1,10 @@
-# 0.1.46 embedded zero sign-in ticket relay (EF-3497, staged)
+# 0.1.46 embedded zero sign-in ticket relay promotion (EF-3497, prepared)
 
-This staged release adds the `efitware:requestTicket` / `efitware:authTicket` ticket-relay envelope pair to `embed.html` (`apps/embed/hostBridgeProtocol.ts`, `apps/embed/embed.ts`) so the framed eFitware application can request a 30-second single-use sign-in ticket from the app-only `issue_embed_ticket` MCP tool via `app.callServerTool({ name: 'issue_embed_ticket', arguments: {} })`.
+Reviewed source `0026d561abd4b867e68e28cfea394facdec17346` is preserved by annotated tag [v0.1.46](https://github.com/shinynet/marketplace/releases/tag/v0.1.46) and `main` ancestry ([PR #60](https://github.com/shinynet/marketplace/pull/60), merged cleanly without squash). Staged prerelease (run [47620103055](https://github.com/shinynet/marketplace/actions/runs/47620103055)) contains 28 assets including `embed.html`; manifest SHA-256 is `24db7663e650a97cb12b96b39c6d299065e01a8f1ba7552112b879b604c6bffc`. Its minimum app capability is `3ddc8ab37dec714decedea9b86cc192a68524867`.
 
-- Validates `efitware:requestTicket` against the exact `appOrigin` and `frame.contentWindow`, echoes `requestId` on every `efitware:authTicket` reply, and omits `ticket` when host `serverTools` is unavailable or on `isError`, rejection, or malformed/overlong payloads.
-- Inert against currently released `v0.41.0` (which never posts `efitware:requestTicket`). No change to `contract/server-contract.json` (`minimumAppCommit` unchanged), `contract/view-coverage.json`, `SKILL.md`, or manifest `formatVersion` 9.
-- Both plugin manifests (`plugins/efitware/.codex-plugin/plugin.json` and `plugins/efitware/.claude-plugin/plugin.json`) identify `0.1.46`.
+Compatible [v0.42.0](https://github.com/shinynet/efitware-app/releases/tag/v0.42.0) serves source `5dd1cfbac889d84e7b9e94c12c2c780e0f94cc64` at READY production deployment `dpl_GL8jVxmAo9rErqwN26knUURKJ7ct` (release run [47768273127](https://github.com/shinynet/efitware-app/actions/runs/47768273127), OTA published to all 7 initialized staging lanes with production OTA held per policy). `https://app.efitware.com/api/v1/release` and `/api/v1/release/commits/d33e93d13f8b9ef6ca0b7d4f67179f439567bf20` both return `0.42.0`, and `/downloads/efitware/0.1.46/manifest.json` returns HTTP 200.
+
+This promotion changes only channel/receipt metadata and nonserved documentation. Both versionless catalogs and both `0.1.46` plugin manifests remain byte-identical. After merge, `promote-release.yml` verifies all 28 immutable assets and digests before clearing the prerelease flag and marking `v0.1.46` latest.
 
 ---
 
