@@ -1,4 +1,6 @@
-## Embedded zero sign-in ticket relay (0.1.46, EF-3497, staged)
+## Embedded zero sign-in ticket relay (0.1.46, EF-3497, promotion prepared)
+
+Immutable tag `v0.1.46` retains reviewed source `0026d561abd4b867e68e28cfea394facdec17346` (merged into `main` via [PR #60](https://github.com/shinynet/marketplace/pull/60) without squash). Its 28 immutable assets have manifest SHA-256 `24db7663e650a97cb12b96b39c6d299065e01a8f1ba7552112b879b604c6bffc` and minimum application capability `3ddc8ab37dec714decedea9b86cc192a68524867`. Compatible [v0.42.0](https://github.com/shinynet/efitware-app/releases/tag/v0.42.0) (release run [47768273127](https://github.com/shinynet/efitware-app/actions/runs/47768273127)) serves source `5dd1cfbac889d84e7b9e94c12c2c780e0f94cc64` at READY production deployment `dpl_GL8jVxmAo9rErqwN26knUURKJ7ct` (`https://app.efitware.com/api/v1/release` verified `0.42.0`). Both versionless catalogs and both `0.1.46` plugin manifests stay byte-identical; `promote-release.yml` verifies every asset before marking `v0.1.46` stable and latest.
 
 Adds the `efitware:requestTicket` / `efitware:authTicket` message pair to `apps/embed/` (`embed.html`) so the framed eFitware application acquires and renews its short-lived in-memory bearer through the app-only `issue_embed_ticket` tool via `app.callServerTool` instead of prompting for Magic Auth sign-in inside the frame.
 
